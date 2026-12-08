@@ -28,8 +28,8 @@ const MONTHS = [
 /** Turn typed digits or 28/02/1981, 28-02-1981, 28.02.1981 into 28.02.1981 as the user types. */
 export function formatBirthDate(raw: string, deleting = false): string {
   const cleaned = raw
-    .replace(/[^\d./\-]/g, "")
-    .replace(/[/\-]/g, ".")
+    .replace(/[^\d./-]/g, "")
+    .replace(/[/-]/g, ".")
     .replace(/\.{2,}/g, ".");
   if (!cleaned.includes(".")) {
     const digits = cleaned.slice(0, 8);
@@ -58,7 +58,7 @@ export function formatBirthDate(raw: string, deleting = false): string {
 }
 
 export function parseBirthDate(text: string): DateRead {
-  const trimmed = text.trim().replace(/[/\-]/g, ".").replace(/\.+$/, "");
+  const trimmed = text.trim().replace(/[/-]/g, ".").replace(/\.+$/, "");
   if (!trimmed) return { kind: "empty" };
 
   const dotted = trimmed.match(/^(\d{1,2})\.(\d{1,2})\.(\d{1,4})$/);

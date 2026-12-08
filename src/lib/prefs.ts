@@ -70,7 +70,7 @@ export function applyPrefs(theme: ThemeChoice, textSize: TextSize) {
   }
 }
 
-export const PREFS_BOOT = `(function(){try{var raw=localStorage.getItem("${STORAGE_KEY}");var state=raw?JSON.parse(raw).state||{}:{};var choice=state.theme||"system";var text=state.textSize||"normal";var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;var theme=choice==="light"||choice==="dark"?choice:(dark?"dark":"light");var scale={small:"0.9",normal:"1",large:"1.15",xl:"1.3"}[text]||"1";var root=document.documentElement;root.dataset.theme=theme;root.dataset.text=text;root.style.setProperty("--text-scale",scale);}catch(e){}})();`;
+export const PREFS_BOOT = `(function(){try{if(location.pathname==="/index.html"){location.replace("/");return;}var raw=localStorage.getItem("${STORAGE_KEY}");var state=raw?JSON.parse(raw).state||{}:{};var choice=state.theme||"system";var text=state.textSize||"normal";var dark=window.matchMedia("(prefers-color-scheme: dark)").matches;var theme=choice==="light"||choice==="dark"?choice:(dark?"dark":"light");var scale={small:"0.9",normal:"1",large:"1.15",xl:"1.3"}[text]||"1";var root=document.documentElement;root.dataset.theme=theme;root.dataset.text=text;root.style.setProperty("--text-scale",scale);}catch(e){}})();`;
 
 export function useApplyPrefs() {
   const theme = usePrefs((s) => s.theme);

@@ -40,7 +40,12 @@ export function CityField({ value, onChange }: Props) {
             window.setTimeout(() => setOpen(false), 120);
           }}
           placeholder="Type, then pick a city"
+          name="chart-city"
           autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          data-lpignore="true"
+          data-form-type="other"
           className="pl-10"
           aria-label="City of birth"
           aria-expanded={open}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar } from "lucide-react";
+import { Calendar as DateCalendar } from "@/components/ui/calendar";
 import { CityField } from "@/components/city-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,8 +83,39 @@ export function BirthForm({
 
   const parsedDate = parseBirthDate(dateField);
   const parsedTime = parseBirthTime(time);
-  const datePicker = useRef<HTMLInputElement>(null);
-  const timePicker = useRef<HTMLInputElement>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
+  const dateBlockRef = useRef<HTMLDivElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const selectedDate = parsedDate.kind === "ok" ? localDateFromIso(parsedDate.iso) : undefined;
+  const [calendarMonth, setCalendarMonth] = useState<Date>(
+    () => selectedDate ?? new Date(1990, 0, 1),
+  );
+
+  useEffect(() => {
+    const read = parseBirthDate(dateField);
+    if (read.kind === "ok") setCalendarMonth(localDateFromIso(read.iso));
+  }, [dateField]);
+
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setCalendarOpen(false);
+      dateInputRef.current?.focus();
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (dateBlockRef.current?.contains(target)) return;
+      setCalendarOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [calendarOpen]);
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -186,23 +218,34 @@ export function BirthForm({
         <Label htmlFor="person-name">Name</Label>
         <Input
           id="person-name"
+          name={relation === "self" ? "name" : "chart-name"}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={relation === "self" ? "Your name" : "Their name"}
-          autoComplete="name"
+          autoComplete={relation === "self" ? "name" : "off"}
+          autoCorrect="off"
+          spellCheck={false}
+          data-lpignore="true"
+          data-form-type="other"
         />
       </div>
 
       <div className="birth-when grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
+        <div className={cn("flex flex-col gap-1.5", calendarOpen && "col-span-2")} ref={dateBlockRef}>
           <Label htmlFor="birth-date">Birth date</Label>
           <div className="relative">
             <Input
+              ref={dateInputRef}
               id="birth-date"
+              name="chart-date"
               type="text"
               inputMode="numeric"
-              autoComplete="bday"
-              placeholder="28.02.1981"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              data-lpignore="true"
+              data-form-type="other"
+              placeholder="DD.MM.YYYY"
               value={dateField}
               aria-invalid={parsedDate.kind === "invalid"}
               className="pr-12"
@@ -218,28 +261,36 @@ export function BirthForm({
             <button
               type="button"
               aria-label="Open calendar"
+              aria-expanded={calendarOpen}
+              aria-controls="birth-calendar"
               className="absolute top-0 right-0 inline-flex size-12 items-center justify-center text-muted hover:text-fg"
-              onClick={() => openNativePicker(datePicker.current)}
+              onClick={() => setCalendarOpen((open) => !open)}
             >
               <Calendar className="size-5" strokeWidth={1.7} />
             </button>
-            <input
-              ref={datePicker}
-              type="date"
-              tabIndex={-1}
-              aria-hidden
-              min="1800-01-01"
-              max="2200-12-31"
-              value={parsedDate.kind === "ok" ? parsedDate.iso : ""}
-              onChange={(e) => {
-                if (e.target.value) {
-                  setDateField(isoToDots(e.target.value));
-                  setError(null);
-                }
-              }}
-              className="pointer-events-none absolute size-px opacity-0"
-            />
           </div>
+          {calendarOpen && (
+            <div
+              id="birth-calendar"
+              className="overflow-x-auto rounded-lg bg-surface p-2 shadow-[var(--shadow-border)]"
+            >
+              <DateCalendar
+                selected={selectedDate}
+                month={calendarMonth}
+                onMonthChange={setCalendarMonth}
+                onSelect={(day) => {
+                  if (!day) return;
+                  const year = day.getFullYear();
+                  const month = String(day.getMonth() + 1).padStart(2, "0");
+                  const date = String(day.getDate()).padStart(2, "0");
+                  setDateField(isoToDots(`${year}-${month}-${date}`));
+                  setError(null);
+                  setCalendarOpen(false);
+                  dateInputRef.current?.focus();
+                }}
+              />
+            </div>
+          )}
           {parsedDate.kind === "ok" ? (
             <p className="text-xs leading-relaxed text-subtle">{longDate(parsedDate.iso)}</p>
           ) : parsedDate.kind === "invalid" ? (
@@ -250,51 +301,29 @@ export function BirthForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="birth-time">Birth time</Label>
-          <div className="relative">
-            <Input
-              id="birth-time"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="14:30"
-              value={time}
-              disabled={unknown}
-              aria-invalid={!unknown && parsedTime.kind === "invalid"}
-              className="pr-12"
-              onChange={(e) => {
-                const next = e.target.value;
-                setTime(formatBirthTime(next, next.length < time.length));
-                setError(null);
-              }}
-              onBlur={() => {
-                if (!unknown) setTime(finishBirthTime(time));
-              }}
-            />
-            <button
-              type="button"
-              aria-label="Open clock"
-              disabled={unknown}
-              className="absolute top-0 right-0 inline-flex size-12 items-center justify-center text-muted hover:text-fg disabled:opacity-40"
-              onClick={() => openNativePicker(timePicker.current)}
-            >
-              <Clock className="size-5" strokeWidth={1.7} />
-            </button>
-            <input
-              ref={timePicker}
-              type="time"
-              tabIndex={-1}
-              aria-hidden
-              step={60}
-              value={parsedTime.kind === "ok" ? parsedTime.value : ""}
-              onChange={(e) => {
-                if (e.target.value) {
-                  setTime(e.target.value.slice(0, 5));
-                  setError(null);
-                }
-              }}
-              className="pointer-events-none absolute size-px opacity-0"
-            />
-          </div>
+          <Input
+            id="birth-time"
+            name="chart-time"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-form-type="other"
+            placeholder="14:30"
+            value={time}
+            disabled={unknown}
+            aria-invalid={!unknown && parsedTime.kind === "invalid"}
+            onChange={(e) => {
+              const next = e.target.value;
+              setTime(formatBirthTime(next, next.length < time.length));
+              setError(null);
+            }}
+            onBlur={() => {
+              if (!unknown) setTime(finishBirthTime(time));
+            }}
+          />
           {unknown ? null : parsedTime.kind === "invalid" ? (
             <p className="text-xs leading-relaxed text-fire">{parsedTime.message}</p>
           ) : parsedTime.kind === "ok" ? null : (
@@ -361,17 +390,9 @@ export function BirthForm({
   );
 }
 
-function openNativePicker(input: HTMLInputElement | null) {
-  if (!input) return;
-  try {
-    if (typeof input.showPicker === "function") {
-      input.showPicker();
-      return;
-    }
-  } catch {
-    /* some browsers only open the picker from a direct click */
-  }
-  input.focus();
-  input.click();
+function localDateFromIso(iso: string): Date {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
 }
+
 

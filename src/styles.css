@@ -101,14 +101,10 @@
     cursor: pointer;
   }
 
-  html[data-theme="dark"] input[type="date"],
-  html[data-theme="dark"] input[type="time"],
   html[data-theme="dark"] select {
     color-scheme: dark;
   }
 
-  html[data-theme="light"] input[type="date"],
-  html[data-theme="light"] input[type="time"],
   html[data-theme="light"] select {
     color-scheme: light;
   }
@@ -336,3 +332,37 @@ html {
     display: none !important;
   }
 }
+
+.wuxing-cal.rdp-root {
+  --rdp-accent-color: var(--color-accent);
+  --rdp-accent-background-color: var(--color-surface-2);
+  --rdp-day-height: max(44px, 2.25rem);
+  --rdp-day-width: max(44px, 2.25rem);
+  --rdp-day_button-height: max(44px, 2.15rem);
+  --rdp-day_button-width: max(44px, 2.15rem);
+  --rdp-nav_button-height: 44px;
+  --rdp-nav_button-width: 44px;
+  --rdp-nav-height: 48px;
+  --rdp-today-color: var(--color-fg);
+  --rdp-weekday-opacity: 1;
+  color: var(--color-fg);
+  background: var(--color-surface);
+  font-size: 1rem;
+  margin-inline: auto;
+}
+
+.wuxing-cal .rdp-dropdown,
+.wuxing-cal .rdp-dropdown_root select {
+  min-height: 44px;
+  color: var(--color-fg);
+  background: var(--color-surface-2);
+  font: inherit;
+}
+
+.wuxing-cal .rdp-button_previous,
+.wuxing-cal .rdp-button_next {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-fg);
+}
+

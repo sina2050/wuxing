@@ -38,6 +38,7 @@ function CastPage() {
         }
       />
       <BirthForm
+        key={person?.id ?? "new-" + (rel ?? "other")}
         person={person}
         asMe={Boolean(me) || rel === "self"}
         defaultRelation={rel}

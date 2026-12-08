@@ -1,9 +1,11 @@
 package com.sina2050.wuxing;
 
+import android.content.Context;
 import android.content.res.Configuration;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebResourceRequest;
@@ -67,7 +69,7 @@ public class MainActivity extends AppCompatActivity {
         webView = findViewById(R.id.web);
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .setDomain("appassets.androidplatform.net")
-                .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/", new SpaAssetHandler(this))
                 .build();
 
         WebSettings settings = webView.getSettings();
@@ -78,6 +80,10 @@ public class MainActivity extends AppCompatActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSaveFormData(false);
+        if (Build.VERSION.SDK_INT >= 26) {
+            webView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        }
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         applySystemTextZoom();
 
@@ -140,7 +146,7 @@ public class MainActivity extends AppCompatActivity {
 
         consentInformation = UserMessagingPlatform.getConsentInformation(this);
         requestConsent();
-        webView.loadUrl(APP_HOST + "/index.html");
+        webView.loadUrl(APP_HOST + "/");
     }
 
     private void requestConsent() {
@@ -250,6 +256,32 @@ public class MainActivity extends AppCompatActivity {
             webView.destroy();
         }
         super.onDestroy();
+    }
+
+    /**
+     * Serves bundled files, and the prerendered index.html for "/" and for
+     * extension-less app routes so a reload does not 404 inside the WebView.
+     */
+    static final class SpaAssetHandler implements WebViewAssetLoader.PathHandler {
+        private final WebViewAssetLoader.AssetsPathHandler assets;
+
+        SpaAssetHandler(Context context) {
+            assets = new WebViewAssetLoader.AssetsPathHandler(context);
+        }
+
+        @Override
+        public WebResourceResponse handle(@NonNull String path) {
+            String cleaned = path.startsWith("/") ? path.substring(1) : path;
+            if (cleaned.isEmpty() || "index.html".equals(cleaned)) {
+                return assets.handle("index.html");
+            }
+            WebResourceResponse found = assets.handle(cleaned);
+            if (found != null) return found;
+            int slash = cleaned.lastIndexOf('/');
+            int dot = cleaned.lastIndexOf('.');
+            if (dot <= slash) return assets.handle("index.html");
+            return null;
+        }
     }
 
     private static final String PAGE_HOOK = """
